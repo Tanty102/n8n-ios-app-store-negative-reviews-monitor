@@ -1,6 +1,31 @@
 {
-  "name": "Weekly iOS App Store Negative Reviews Monitor (Apify)",
+  "name": "Monitor 1-2 Star iOS App Store Reviews Weekly with Apify",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly iOS App Store Negative Reviews Monitor\n\nAutomatically scrapes **1-star and 2-star Apple App Store reviews** every Monday morning and builds a clean bug & churn digest.\n\n### Setup Instructions\n1. Create a free or paid account on [Apify](https://apify.com/snake01/apple-app-store-reviews-ratings-scraper) and copy your **API Token**.\n2. Set an environment variable named `APIFY_API_TOKEN` in your n8n instance (or replace `={{ $env.APIFY_API_TOKEN }}` in the HTTP Request node).\n3. Open **Fetch 1-2 Star App Store Reviews** and update the `apps` list with your target App Store URLs, numeric App IDs, or app names.\n4. Click **Test workflow** to verify the output.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -120]
+    },
+    {
+      "parameters": {
+        "content": "## Next Steps & Customization\n\n- **Filter scope:** Change `countries` (e.g., `[\"us\", \"gb\", \"ca\"]`) or `maxReviewsPerApp` inside the HTTP Request body.\n- **Send alerts:** Connect the **Build Weekly Bug & Churn Digest** node to **Slack**, **Telegram**, **Email**, **Notion**, or an **OpenAI/Claude** node to summarize top user complaints automatically.",
+        "height": 260,
+        "width": 360,
+        "color": 5
+      },
+      "id": "sticky-next-steps",
+      "name": "Sticky Note - Customize",
+      "typeVersion": 1,
+      "position": [640, -120]
+    },
     {
       "parameters": {
         "rule": {
@@ -17,7 +42,7 @@
       "name": "Every Monday 9AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [240, 300]
+      "position": [200, 280]
     },
     {
       "parameters": {
@@ -43,7 +68,7 @@
       "name": "Fetch 1-2 Star App Store Reviews",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [480, 280]
     },
     {
       "parameters": {
@@ -53,7 +78,7 @@
       "name": "Build Weekly Bug & Churn Digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 300]
+      "position": [760, 280]
     }
   ],
   "connections": {
