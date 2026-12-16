@@ -1,30 +1,57 @@
 {
-  "name": "Monitor 1-2 Star iOS App Store Reviews Weekly with Apify",
+  "name": "Monitor Weekly 1-2 Star iOS App Store Reviews with Apify, Google Sheets & Slack",
   "nodes": [
     {
       "parameters": {
-        "content": "## Weekly iOS App Store Negative Reviews Monitor\n\nAutomatically scrapes **1-star and 2-star Apple App Store reviews** every Monday morning and builds a clean bug & churn digest.\n\n### Setup Instructions\n1. Create a free or paid account on [Apify](https://apify.com/snake01/apple-app-store-reviews-ratings-scraper) and copy your **API Token**.\n2. Set an environment variable named `APIFY_API_TOKEN` in your n8n instance (or replace `={{ $env.APIFY_API_TOKEN }}` in the HTTP Request node).\n3. Open **Fetch 1-2 Star App Store Reviews** and update the `apps` list with your target App Store URLs, numeric App IDs, or app names.\n4. Click **Test workflow** to verify the output.",
+        "content": "## Weekly iOS App Store Negative Reviews Monitor\n\nAutomatically scrapes **1-star and 2-star Apple App Store reviews** every Monday morning, archives them into **Google Sheets**, and sends a grouped bug & churn digest to **Slack**.\n\n### Quick Setup\n1. Get a free or paid API token from [Apify](https://apify.com/snake01/apple-app-store-reviews-ratings-scraper) and save it as an n8n environment variable named `APIFY_API_TOKEN`.\n2. Open **Set Target Apps & Filters** and enter your App Store URLs, App IDs, or app names.\n3. Connect your **Google Sheets** and **Slack** credentials in the final nodes and pick your Sheet ID & Slack Channel.",
         "height": 340,
-        "width": 440,
+        "width": 460,
         "color": 4
       },
       "id": "sticky-overview",
-      "name": "Sticky Note - Setup",
+      "name": "Sticky Note - Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [160, -120]
+      "position": [-260, -140]
     },
     {
       "parameters": {
-        "content": "## Next Steps & Customization\n\n- **Filter scope:** Change `countries` (e.g., `[\"us\", \"gb\", \"ca\"]`) or `maxReviewsPerApp` inside the HTTP Request body.\n- **Send alerts:** Connect the **Build Weekly Bug & Churn Digest** node to **Slack**, **Telegram**, **Email**, **Notion**, or an **OpenAI/Claude** node to summarize top user complaints automatically.",
-        "height": 260,
-        "width": 360,
+        "content": "## Step 1: Schedule & Target Config\nRuns every Monday at 9 AM. Edit target apps, ISO country codes (`us,gb,ca`), and star-rating limits in one place without touching API payloads.",
+        "height": 280,
+        "width": 460,
         "color": 5
       },
-      "id": "sticky-next-steps",
-      "name": "Sticky Note - Customize",
+      "id": "sticky-step-1",
+      "name": "Sticky Note - Step 1",
+      "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [640, -120]
+      "position": [-260, 240]
+    },
+    {
+      "parameters": {
+        "content": "## Step 2: Scrape & Filter via Apify\nCalls the lightweight `snake01/apple-app-store-reviews-ratings-scraper` Actor (no browser overhead) and filters out empty or non-negative records.",
+        "height": 280,
+        "width": 500,
+        "color": 6
+      },
+      "id": "sticky-step-2",
+      "name": "Sticky Note - Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [240, 240]
+    },
+    {
+      "parameters": {
+        "content": "## Step 3: Archive & Send Weekly Digest\nLogs every negative review row into Google Sheets for tracking, while grouping top complaints by app & version into a clean Slack alert.",
+        "height": 380,
+        "width": 560,
+        "color": 3
+      },
+      "id": "sticky-step-3",
+      "name": "Sticky Note - Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [780, 140]
     },
     {
       "parameters": {
@@ -42,7 +69,45 @@
       "name": "Every Monday 9AM",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [200, 280]
+      "position": [-200, 360]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-apps",
+              "name": "apps",
+              "value": "https://apps.apple.com/us/app/chatgpt/id6448311069,https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281",
+              "type": "string"
+            },
+            {
+              "id": "cfg-countries",
+              "name": "countries",
+              "value": "us,gb",
+              "type": "string"
+            },
+            {
+              "id": "cfg-max-reviews",
+              "name": "maxReviewsPerApp",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "cfg-max-rating",
+              "name": "maxRating",
+              "value": 2,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-config",
+      "name": "Set Target Apps & Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [20, 360]
     },
     {
       "parameters": {
@@ -59,7 +124,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"apps\": [\n    \"https://apps.apple.com/us/app/chatgpt/id6448311069\",\n    \"https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281\"\n  ],\n  \"countries\": [\"us\", \"gb\"],\n  \"sortBy\": \"mostRecent\",\n  \"maxReviewsPerApp\": 50,\n  \"minRating\": 1,\n  \"maxRating\": 2\n}",
+        "jsonBody": "={{ JSON.stringify({ apps: $json.apps.split(',').map(s => s.trim()).filter(Boolean), countries: $json.countries.split(',').map(s => s.trim()).filter(Boolean), sortBy: 'mostRecent', maxReviewsPerApp: Number($json.maxReviewsPerApp) || 50, minRating: 1, maxRating: Number($json.maxRating) || 2 }) }}",
         "options": {
           "timeout": 120000
         }
@@ -68,21 +133,133 @@
       "name": "Fetch 1-2 Star App Store Reviews",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 280]
+      "position": [300, 360]
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all().map(i => i.json);\nconst grouped = {};\n\nfor (const r of items) {\n  const app = r.appName || r.appId || 'Unknown App';\n  if (!grouped[app]) grouped[app] = [];\n  grouped[app].push(`• [${r.rating}★ | v${r.version} | ${r.country}] ${r.title}: ${(r.content || '').slice(0, 180)}`);\n}\n\nconst summaryLines = Object.entries(grouped).map(([app, lines]) => {\n  return `### ${app} (${lines.length} negative reviews)\\n` + lines.slice(0, 10).join('\\n');\n});\n\nreturn [{\n  json: {\n    totalNegativeReviews: items.length,\n    generatedAt: new Date().toISOString(),\n    digestText: summaryLines.join('\\n\\n') || 'No 1-2 star reviews found this week.'\n  }\n}];"
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-rating",
+              "leftValue": "={{ Number($json.rating) }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            },
+            {
+              "id": "cond-content",
+              "leftValue": "={{ $json.content }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-negative",
+      "name": "Filter Valid Negative Reviews",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [540, 360]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reviews",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.updatedAt }}",
+            "App": "={{ $json.appName }}",
+            "Country": "={{ $json.country }}",
+            "Rating": "={{ $json.rating }}",
+            "Version": "={{ $json.version }}",
+            "Title": "={{ $json.title }}",
+            "Review": "={{ $json.content }}",
+            "Author": "={{ $json.author }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "save-google-sheets",
+      "name": "Save Reviews to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [860, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst grouped = {};\n\nfor (const r of items) {\n  const app = r.appName || r.appId || 'Unknown App';\n  if (!grouped[app]) grouped[app] = { count: 0, versions: new Set(), lines: [] };\n  grouped[app].count += 1;\n  if (r.version) grouped[app].versions.add(r.version);\n  grouped[app].lines.push(`• *[${r.rating}★ | v${r.version || 'N/A'} | ${r.country}]* ${r.title}: ${(r.content || '').slice(0, 160)}`);\n}\n\nconst sections = Object.entries(grouped).map(([app, data]) => {\n  const versions = Array.from(data.versions).slice(0, 3).join(', ') || 'N/A';\n  return `*${app}* — ${data.count} negative reviews (versions: ${versions})\\n` + data.lines.slice(0, 8).join('\\n');\n});\n\nconst header = `🚨 *Weekly iOS App Store Negative Reviews Digest* (${items.length} total 1–2★ reviews)\\n\\n`;\n\nreturn [{\n  json: {\n    totalNegativeReviews: items.length,\n    generatedAt: new Date().toISOString(),\n    digestText: header + (sections.join('\\n\\n') || 'No 1-2 star reviews found this week.')\n  }\n}];"
       },
       "id": "format-digest",
       "name": "Build Weekly Bug & Churn Digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [760, 280]
+      "position": [860, 420]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.digestText }}",
+        "otherOptions": {}
+      },
+      "id": "send-slack-digest",
+      "name": "Send Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1120, 420]
+    },
+    {
+      "parameters": {},
+      "id": "no-reviews-found",
+      "name": "No Negative Reviews Found",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [860, 580]
     }
   ],
   "connections": {
     "Every Monday 9AM": {
+      "main": [
+        [
+          {
+            "node": "Set Target Apps & Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Target Apps & Filters": {
       "main": [
         [
           {
@@ -97,7 +274,41 @@
       "main": [
         [
           {
+            "node": "Filter Valid Negative Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Valid Negative Reviews": {
+      "main": [
+        [
+          {
+            "node": "Save Reviews to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
             "node": "Build Weekly Bug & Churn Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Negative Reviews Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Bug & Churn Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Digest to Slack",
             "type": "main",
             "index": 0
           }
